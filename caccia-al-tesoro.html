@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Caccia al Tesoro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fbeee8;--ink:#4a1c2c;--gold:#b98a2e;--wall:#4a1c2c;--floor:#fff3e6;--face:#fffaf5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2a0f19;--ink:#f7dfd6;--gold:#e0b65a;--wall:#d98aa3;--floor:#2f1220;--face:#3b1624}}
+:root[data-theme="dark"]{--bg:#2a0f19;--ink:#f7dfd6;--gold:#e0b65a;--wall:#d98aa3;--floor:#2f1220;--face:#3b1624}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:Georgia,'Times New Roman',serif;text-align:center;padding:16px 12px}
+h1{font-size:1.5rem;margin:6px 0}
+p{margin:0 0 12px;line-height:1.5}
+.s{display:none;max-width:380px;margin:0 auto}.s.on{display:block}
+#cap p{font-size:1.25rem;margin:60px 0 28px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.go{background:var(--gold);color:#2a0f19;border:0;border-radius:999px;padding:11px 24px;margin-top:14px}
+canvas{width:100%;max-width:360px;aspect-ratio:360/408;display:block;margin:0 auto;border-radius:8px}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px;justify-content:center;margin-top:14px}
+.pad button{background:var(--wall);color:var(--floor);border:0;border-radius:12px;font-size:1.4rem;touch-action:manipulation}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:380px;margin:0 auto}
+.c{aspect-ratio:3/4;border:0;border-radius:12px;background:none;font-size:2rem;padding:0;position:relative}
+.c span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:12px;backface-visibility:hidden;transition:transform .35s}
+.c .b{background:var(--wall);color:var(--floor);font-size:1.3rem}
+.c .f{background:var(--face);border:2px solid var(--gold);transform:rotateY(180deg)}
+.c.on .b{transform:rotateY(-180deg)}.c.on .f{transform:rotateY(0)}.c.ok .f{background:var(--gold)}
+#arena{position:relative;height:340px;border:2px solid var(--gold);border-radius:12px;overflow:hidden;background:var(--face)}
+.h{position:absolute;border:0;background:none;font-size:2.2rem;padding:4px;touch-action:manipulation}
+#rc{aspect-ratio:360/460;touch-action:manipulation;user-select:none}
+.sg{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:300px;margin:0 auto}
+.sg button{aspect-ratio:1;border:0;border-radius:18px;font-size:2.6rem;opacity:.55;transition:opacity .15s,transform .15s}
+.sg button.lit{opacity:1;transform:scale(1.06)}
+.tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px;margin:0 auto}
+.tg button{aspect-ratio:1;background:var(--face);border:2px solid var(--gold);border-radius:12px;font-size:2.4rem}
+.pol{background:#fffaf5;color:#4a1c2c;padding:14px 14px 28px;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.25);transform:rotate(-2deg);animation:rv .9s ease-out;max-width:340px;margin:0 auto}
+.pol .ph{aspect-ratio:1;background:#f1d3cc;display:flex;align-items:center;justify-content:center;font-size:7rem;font-weight:700;overflow:hidden}
+.pol img{width:100%;height:100%;object-fit:cover}
+.pol .n{margin-top:12px;font-style:italic}
+@keyframes rv{from{opacity:0;transform:rotate(-8deg) translateY(40px)}to{opacity:1;transform:rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){.pol{animation:none}.c span{transition:none}}
+
+body{background:linear-gradient(160deg,var(--bg),var(--face))}
+.s.on{animation:fi .45s ease}@keyframes fi{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#intro p{font-size:1.45rem;line-height:1.5;margin:90px 0 30px}
+.big{font-size:1.1rem;padding:14px 30px}
+.go:disabled{opacity:.4;cursor:not-allowed}
+.bar{display:flex;align-items:center;gap:10px;margin:14px 0 6px}
+.track{flex:1;height:18px;border-radius:99px;background:var(--face);border:2px solid var(--gold);overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--gold),#ff8fab);border-radius:99px;transition:width 1.3s cubic-bezier(.3,.8,.3,1);box-shadow:0 0 12px var(--gold)}
+#smallc{filter:grayscale(1);opacity:.5;transition:.6s}
+#smallc.glow{filter:none;opacity:1;animation:gl 1.4s ease-in-out infinite}
+@keyframes gl{50%{filter:drop-shadow(0 0 12px var(--gold)) drop-shadow(0 0 22px var(--gold));transform:scale(1.1)}}
+.ms{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.card{position:relative;background:var(--face);border:2px solid var(--gold);border-radius:18px;padding:16px 8px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:transform .15s}
+.card:active{transform:scale(.96)}
+.card .i{font-size:2.2rem;display:block}.card b{display:block;margin-top:6px}.card small{display:block;opacity:.75}
+.card.dn{background:linear-gradient(135deg,var(--gold),#ffd98a);color:#2a0f19}
+.card.dn:after{content:"✓";position:absolute;top:6px;right:10px;font-weight:700}
+.ghost{background:none;border:2px solid var(--gold);border-radius:99px;padding:6px 14px;margin:0 0 8px;display:block}
+.ghost[hidden]{display:none}
+#fc{aspect-ratio:360/460;touch-action:manipulation;user-select:none}
+#vid{display:none;position:fixed;top:10px;right:10px;width:92px;height:122px;object-fit:cover;border-radius:14px;border:2px solid var(--gold);z-index:40;transform:scaleX(-1);background:#000}
+#vid.live{display:block}
+#denhelp{white-space:pre-line}
+.holes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:320px;margin:0 auto}
+.holes button{aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(#5a3a2a,#2b1810);font-size:2.4rem;touch-action:manipulation}
+#cf{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;aspect-ratio:auto;border-radius:0;margin:0;pointer-events:none;z-index:50}
+.lid{transform-box:fill-box;transform-origin:0 100%;transition:transform .8s cubic-bezier(.3,1.6,.5,1)}
+.gl{opacity:0;transition:opacity .6s}
+#bigc.open .lid{transform:rotate(-60deg) translateY(-6px)}#bigc.open .gl{opacity:.85}
+#bigc.shake{animation:sh .25s infinite}@keyframes sh{0%,100%{transform:rotate(0)}25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+#dest{font-size:2.8rem;font-weight:700;margin-top:14px;opacity:0;transform:scale(.4);transition:all .7s cubic-bezier(.3,1.6,.5,1);color:var(--gold)}
+#dest.on{opacity:1;transform:scale(1)}
+#chest h2{margin:30px 0 10px}
+.small{font-size:.9rem;opacity:.85}
+</style>
+</head>
+<body>
+<button class="ghost" id="back" hidden>← Missioni</button>
+<div class="s" id="intro"><p>Ti aspetta un lungo viaggio… quindi ho pensato di intrattenerti per qualche minuto!</p><button class="go big" id="start">Inizia</button></div>
+<div class="s" id="home"><h1>Caccia al Tesoro 🗺️</h1><p>Completa almeno 3 missioni per sbloccare il forziere.</p>
+<div class="bar"><div class="track"><div class="fill" id="fill"></div></div>
+<svg id="smallc" viewBox="0 0 64 56" width="52" aria-label="Forziere"><rect x="6" y="22" width="52" height="30" rx="4" fill="#8a5a2b"/><path d="M6 24a26 18 0 0 1 52 0z" fill="#a8702f"/><rect x="6" y="34" width="52" height="4" fill="#e0b65a"/><rect x="28" y="28" width="8" height="14" rx="2" fill="#e0b65a"/></svg></div>
+<p class="small" id="cnt"></p><div class="ms" id="ms"></div>
+<button class="go big" id="open" disabled>Apri il forziere</button></div>
+<div class="s" id="cap"><p id="ct"></p><button class="go" id="cb"></button></div>
+<div class="s" id="maze"><h1>Prendimi!</h1><p>Usa le frecce. Hai 45 secondi: <span id="tm">45</span></p>
+<canvas id="cv" width="360" height="408"></canvas>
+<div class="pad"><span></span><button data-d="u" aria-label="Su">▲</button><span></span><button data-d="l" aria-label="Sinistra">◀</button><button data-d="d" aria-label="Giù">▼</button><button data-d="r" aria-label="Destra">▶</button></div></div>
+<div class="s" id="mem"><h1>Trova le coppie</h1><p id="mv">Mosse: 0</p><div class="grid" id="g"></div></div>
+<div class="s" id="hrt"><h1>Acchiappa i cuori</h1><p>Tocca 12 cuori prima che spariscano, ma evita quelli spezzati. <span id="hs">0/12</span></p><div id="arena"></div></div>
+<div class="s" id="tt"><h1>Fai tris!</h1><p id="tm2"></p><div class="tg" id="tg"></div></div>
+<div class="s" id="rn"><h1>Corri!</h1><p>Tocca a sinistra o a destra per cambiare corsia. Raccogli 10 cuori e schiva i 🚧. <span id="rs"></span></p><canvas id="rc" width="360" height="460"></canvas></div>
+<div class="s" id="sm"><h1>Ripeti la sequenza</h1><p id="smm"></p><div class="sg" id="sg"></div></div>
+<div class="s" id="nw"><h1>Acchiappa il Birbante</h1><p>Tocca il birbante 😏 prima che si nasconda! <span id="ns">0/10</span></p><div class="holes" id="holes"></div></div>
+<div class="s" id="fl"><h1>Volo d’Amore</h1><p>Tocca lo schermo per far volare il cuore tra le colonne. Superane 8! <span id="fs">0/8</span></p><canvas id="fc" width="360" height="460"></canvas></div>
+<div class="s" id="cam"><h1>Ultimo passo… 📸</h1><p>Per aprire il forziere mi serve la fotocamera frontale del telefono: scatterò un selfie per immortalare la tua reazione alla sorpresa.</p><p class="small">La foto resta solo sul tuo telefono: non viene inviata né caricata da nessuna parte, e la fotocamera si spegne subito dopo lo scatto.</p><p class="small" id="camst"></p><button class="go big" id="camgo">Consenti e apri il forziere</button></div>
+<div class="s" id="den"><h1>🙅‍♀️</h1><p style="font-size:1.3rem">No, no, no! Devi dare il consenso alla fotocamera per scoprire la sorpresa!</p><p class="small" id="denhelp"></p><button class="go big" id="retry">Riprova</button></div>
+<div class="s" id="chest"><h2 id="chs"></h2>
+<svg id="bigc" viewBox="0 0 120 100" width="220" aria-label="Forziere"><g><rect x="10" y="44" width="100" height="50" rx="6" fill="#8a5a2b"/><rect x="10" y="62" width="100" height="7" fill="#e0b65a"/><rect x="54" y="56" width="12" height="20" rx="3" fill="#e0b65a"/></g><ellipse class="gl" cx="60" cy="50" rx="46" ry="30" fill="#ffe08a"/><g class="lid"><path d="M10 46a50 36 0 0 1 100 0z" fill="#a8702f"/><rect x="10" y="40" width="100" height="7" fill="#e0b65a"/></g></svg>
+<div id="dest"></div></div>
+<div class="s" id="fin"><h1>🎉</h1><div class="pol"><img id="selfie" alt="Il tuo selfie" style="width:100%;display:block"><div class="n" id="fcap"></div></div></div>
+<video id="vid" playsinline webkit-playsinline muted autoplay></video>
+<canvas id="cf"></canvas>
+<script>
+var MAZE=["###############","#......#......#","#.####.#.####.#","#.............#","#.####.#.####.#","#......#......#","######.#.######","#.............#","#.####.#.####.#","#.............#","#.####.#.####.#","#......#......#","######.#.######","#.............#","#.####.#.####.#","#......#......#","###############"];
+var R=17,C=15,T=24,cv=document.getElementById("cv"),x=cv.getContext("2d");
+var me,him,dots,run=false,last=0,clock=0;
+function show(id){["cap","maze","mem","hrt","tt","rn","sm","win"].forEach(function(s){document.getElementById(s).className="s"+(s===id?" on":"")})}
+function cap(t,b,fn){document.getElementById("ct").textContent=t;var el=document.getElementById("cb");el.textContent=b;el.onclick=fn;show("cap")}
+function open(a,b){return b>=0&&b<R&&a>=0&&a<C&&MAZE[b][a]!=="#"}
+function mk(a,b){return{tx:a,ty:b,nx:a,ny:b,p:0,mv:false,dx:0,dy:0,wx:0,wy:0}}
+function upd(e,d,ai,arr){
+ if(e.mv&&(e.wx||e.wy)&&e.wx===-e.dx&&e.wy===-e.dy){var t=e.tx;e.tx=e.nx;e.nx=t;t=e.ty;e.ty=e.ny;e.ny=t;e.p=1-e.p;e.dx=-e.dx;e.dy=-e.dy}
+ while(d>0){
+  if(!e.mv){if(ai)ai(e);
+   var w=(e.wx||e.wy)&&open(e.tx+e.wx,e.ty+e.wy),c=(e.dx||e.dy)&&open(e.tx+e.dx,e.ty+e.dy);
+   if(w){e.dx=e.wx;e.dy=e.wy}else if(!c)break;
+   e.nx=e.tx+e.dx;e.ny=e.ty+e.dy;e.mv=true;e.p=0}
+  var r=1-e.p;if(d>=r){d-=r;e.tx=e.nx;e.ty=e.ny;e.mv=false;e.p=0;if(arr)arr(e)}else{e.p+=d;d=0}}}
+function px(e){return[(e.tx+(e.nx-e.tx)*e.p+.5)*T,(e.ty+(e.ny-e.ty)*e.p+.5)*T]}
+function bfs(sx,sy){var D=[],q=[[sx,sy]],i,k;for(i=0;i<R;i++)D.push(new Array(C).fill(999));D[sy][sx]=0;
+ while(q.length){var c=q.shift();[[1,0],[-1,0],[0,1],[0,-1]].forEach(function(v){var a=c[0]+v[0],b=c[1]+v[1];if(open(a,b)&&D[b][a]>D[c[1]][c[0]]+1){D[b][a]=D[c[1]][c[0]]+1;q.push([a,b])}})}return D}
+function flee(e){
+ var D=bfs(me.mv&&me.p>.5?me.nx:me.tx,me.mv&&me.p>.5?me.ny:me.ty),o=[];
+ [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(v){if(open(e.tx+v[0],e.ty+v[1])&&!(v[0]===-e.dx&&v[1]===-e.dy&&(e.dx||e.dy)))o.push(v)});
+ if(!o.length)o=[[-e.dx,-e.dy]];
+ var b=o[0],s=-1;o.forEach(function(v){var sc=D[e.ty+v[1]][e.tx+v[0]]+Math.random()*(Math.random()<.05?9:.6);if(sc>s){s=sc;b=v}});
+ e.wx=b[0];e.wy=b[1]}
+function startMaze(){me=mk(7,15);him=mk(7,1);me.dx=0;dots=MAZE.map(function(r){return r.split("").map(function(c){return c!=="#"})});clock=0;last=0;run=true;show("maze");requestAnimationFrame(loop)}
+function loop(t){if(!run)return;var dt=Math.min((t-(last||t))/1000,.05);last=t;clock+=dt;
+ if(clock>=45){run=false;cap("Tempo scaduto! 😜 Ti sono scappato… riprova!","Riprova",startMaze);return}
+ document.getElementById("tm").textContent=Math.ceil(45-clock);
+ upd(me,5.4*dt,null,function(e){dots[e.ty][e.tx]=false});
+ upd(him,(clock>25?4.2:5.0)*dt,flee);
+ var a=px(me),b=px(him);draw(a,b);
+ if(Math.hypot(a[0]-b[0],a[1]-b[1])<16){run=false;setTimeout(function(){done("maze")},600);return}
+ requestAnimationFrame(loop)}
+function draw(a,b){var cs=getComputedStyle(document.documentElement);x.fillStyle=cs.getPropertyValue("--floor");x.fillRect(0,0,360,408);
+ for(var j=0;j<R;j++)for(var i=0;i<C;i++){if(MAZE[j][i]==="#"){x.fillStyle=cs.getPropertyValue("--wall");x.fillRect(i*T+1,j*T+1,T-2,T-2)}else if(dots[j][i]){x.fillStyle=cs.getPropertyValue("--gold");x.beginPath();x.arc(i*T+12,j*T+12,2.5,0,7);x.fill()}}
+ x.font="22px serif";x.textAlign="center";x.textBaseline="middle";
+ var near=Math.hypot(a[0]-b[0],a[1]-b[1])<70;x.fillText(near?"😱":"👨",b[0],b[1]+1);x.fillText("👩",a[0],a[1]+1)}
+var DIRS={u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]},KM={ArrowUp:"u",ArrowDown:"d",ArrowLeft:"l",ArrowRight:"r",w:"u",s:"d",a:"l",d:"r"};
+function want(k){if(!me)return;me.wx=DIRS[k][0];me.wy=DIRS[k][1]}
+document.querySelectorAll(".pad button").forEach(function(b){b.addEventListener("pointerdown",function(e){e.preventDefault();want(b.dataset.d)})});
+addEventListener("keydown",function(e){if(KM[e.key]&&run){e.preventDefault();want(KM[e.key])}});
+var E=["💖","🌹","🍕","🎬","🌙","✈️"],first=null,lock=false,moves=0,found=0,g=document.getElementById("g");
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function startMem(){g.innerHTML="";first=null;lock=false;moves=0;found=0;document.getElementById("mv").textContent="Mosse: 0";
+ shuffle(E.concat(E)).forEach(function(e){var b=document.createElement("button");b.className="c";b.setAttribute("aria-label","Carta coperta");b.dataset.e=e;
+  b.innerHTML='<span class="b">?</span><span class="f">'+e+'</span>';b.onclick=function(){flip(b)};g.appendChild(b)});show("mem")}
+function flip(b){if(lock||b.classList.contains("on"))return;b.classList.add("on");if(!first){first=b;return}
+ moves++;document.getElementById("mv").textContent="Mosse: "+moves;
+ if(first.dataset.e===b.dataset.e){first.classList.add("ok");b.classList.add("ok");first=null;found++;
+  if(found===E.length)setTimeout(function(){done("mem")},700)}
+ else{lock=true;var a=first;first=null;setTimeout(function(){a.classList.remove("on");b.classList.remove("on");lock=false},800)}}
+var hs=0,hto;
+function upH(){document.getElementById("hs").textContent=hs+"/12"}
+function startHearts(){hs=0;upH();document.getElementById("arena").innerHTML="";show("hrt");clearInterval(hto);hto=setInterval(spawn,650)}
+function spawn(){var ar=document.getElementById("arena"),b=document.createElement("button"),bad=Math.random()<.25;
+ b.className="h";b.textContent=bad?"💔":"💖";b.setAttribute("aria-label",bad?"Cuore spezzato":"Cuore");
+ b.style.left=Math.random()*(ar.clientWidth-50)+"px";b.style.top=Math.random()*(ar.clientHeight-50)+"px";
+ b.onpointerdown=function(e){e.preventDefault();b.remove();hs=Math.max(0,hs+(bad?-1:1));upH();
+  if(hs>=12){clearInterval(hto);ar.innerHTML="";setTimeout(function(){done("hrt")},400)}};
+ ar.appendChild(b);setTimeout(function(){b.remove()},950)}
+var B,busy,L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function winner(b){for(var i=0;i<8;i++){var l=L[i];if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[0]]===b[l[2]])return b[l[0]]}return 0}
+function startTris(){B=[0,0,0,0,0,0,0,0,0];busy=false;drawT("Tocca una casella: fai tris prima di me!");show("tt")}
+function drawT(msg){document.getElementById("tm2").textContent=msg;var g=document.getElementById("tg");g.innerHTML="";
+ B.forEach(function(v,i){var b=document.createElement("button");b.textContent=v===1?"💖":v===2?"👨":"";b.setAttribute("aria-label","Casella "+(i+1));b.onclick=function(){play(i)};g.appendChild(b)})}
+function endT(msg,win){busy=true;drawT(msg);setTimeout(win?function(){done("tt")}:startTris,1300)}
+function play(i){if(busy||B[i])return;B[i]=1;
+ if(winner(B)===1){endT("Tris! 💖",true);return}
+ if(B.indexOf(0)<0){endT("Pari! Riproviamo 😜",false);return}
+ busy=true;drawT("Tocca a me…");
+ setTimeout(function(){B[cpu()]=2;
+  if(winner(B)===2){endT("Ho vinto io! 😏 Riproviamo",false);return}
+  if(B.indexOf(0)<0){endT("Pari! Riproviamo 😜",false);return}
+  busy=false;drawT("Tocca a te")},600)}
+function cpu(){var e=[],i,t,q;
+ if(Math.random()<.5){for(q=2;q>=1;q--)for(i=0;i<9;i++)if(!B[i]){B[i]=q;t=winner(B)===q;B[i]=0;if(t)return i}}
+ for(i=0;i<9;i++)if(!B[i])e.push(i);return e[Math.floor(Math.random()*e.length)]}
+var rc=document.getElementById("rc"),rx=rc.getContext("2d"),rr,rlast=0;
+function startRun(){rr={lane:1,px:180,items:[],score:0,lives:3,t:0,flash:0,off:0,on:true};rlast=0;show("rn");upR();requestAnimationFrame(runLoop)}
+function upR(){document.getElementById("rs").textContent="💖 "+rr.score+"/10 · Vite: "+rr.lives}
+function runLoop(t){if(!rr||!rr.on)return;var dt=Math.min((t-(rlast||t))/1000,.05);rlast=t;var q=rr;
+ q.t-=dt;q.off=(q.off+dt*300)%40;q.flash=Math.max(0,q.flash-dt);q.px+=((q.lane*120+60)-q.px)*Math.min(1,dt*14);
+ if(q.t<=0){q.t=.75;q.items.push({l:Math.floor(Math.random()*3),y:-30,h:Math.random()<.45})}
+ var v=250+q.score*14;
+ for(var i=q.items.length-1;i>=0;i--){var it=q.items[i];it.y+=v*dt;
+  if(it.y>490){q.items.splice(i,1);continue}
+  if(it.l===q.lane&&Math.abs(it.y-400)<30){q.items.splice(i,1);
+   if(it.h){q.score++}else{q.lives--;q.flash=.4}
+   upR();
+   if(q.score>=10){q.on=false;setTimeout(function(){done("rn")},400)}
+   else if(q.lives<=0){q.on=false;setTimeout(function(){cap("Ops, ti sei schiantata! 😅 Riprova.","Riprova",startRun)},400)}}}
+ drawR();if(q.on)requestAnimationFrame(runLoop)}
+function drawR(){var cs=getComputedStyle(document.documentElement),q=rr;rx.fillStyle=cs.getPropertyValue("--floor");rx.fillRect(0,0,360,460);
+ rx.strokeStyle=cs.getPropertyValue("--wall");rx.lineWidth=3;rx.setLineDash([20,20]);rx.lineDashOffset=-q.off;
+ [120,240].forEach(function(a){rx.beginPath();rx.moveTo(a,0);rx.lineTo(a,460);rx.stroke()});rx.setLineDash([]);
+ rx.font="34px serif";rx.textAlign="center";rx.textBaseline="middle";
+ q.items.forEach(function(it){rx.fillText(it.h?"💖":"🚧",it.l*120+60,it.y)});
+ if(q.flash>0){rx.globalAlpha=.4;rx.fillStyle="#e33";rx.fillRect(0,0,360,460);rx.globalAlpha=1}
+ rx.fillText("👩",q.px,400)}
+function turn(d){if(rr&&rr.on)rr.lane=Math.max(0,Math.min(2,rr.lane+d))}
+rc.addEventListener("pointerdown",function(e){var b=rc.getBoundingClientRect();turn(e.clientX-b.left<b.width/2?-1:1)});
+addEventListener("keydown",function(e){if(e.key==="ArrowLeft"||e.key==="a")turn(-1);if(e.key==="ArrowRight"||e.key==="d")turn(1)});
+var SQ,sp,sbusy,SE=["💖","⭐","🌿","🌙"],SC=["#e0607e","#e0b65a","#6fb1a0","#7c8fd6"];
+function startSimon(){SQ=[];for(var i=0;i<5;i++)SQ.push(Math.floor(Math.random()*4));
+ var g=document.getElementById("sg");g.innerHTML="";
+ SE.forEach(function(e,i){var b=document.createElement("button");b.textContent=e;b.style.background=SC[i];b.setAttribute("aria-label","Pulsante "+(i+1));b.onclick=function(){tapS(i)};g.appendChild(b)});
+ show("sm");sbusy=true;sp=0;document.getElementById("smm").textContent="Guarda bene…";setTimeout(playS,800)}
+function lit(i){var b=document.getElementById("sg").children[i];b.classList.add("lit");setTimeout(function(){b.classList.remove("lit")},350)}
+function playS(){var k=0;(function nx(){if(k>=SQ.length){sbusy=false;sp=0;document.getElementById("smm").textContent="Ora tocca a te!";return}lit(SQ[k]);k++;setTimeout(nx,650)})()}
+function tapS(i){if(sbusy)return;lit(i);
+ if(i!==SQ[sp]){sbusy=true;document.getElementById("smm").textContent="Sbagliato! Riguarda 😜";
+  setTimeout(function(){sp=0;document.getElementById("smm").textContent="Guarda bene…";setTimeout(playS,500)},1000);return}
+ sp++;if(sp>=SQ.length){sbusy=true;setTimeout(function(){done("sm")},600)}}
+
+var IDS=["intro","home","cap","maze","mem","hrt","tt","rn","sm","nw","fl","cam","den","chest","fin"],GIDS=["maze","mem","hrt","tt","rn","sm","nw","fl"];
+function show(id){IDS.forEach(function(s){document.getElementById(s).className="s"+(s===id?" on":"")});document.getElementById("back").hidden=GIDS.indexOf(id)<0;scrollTo(0,0)}
+function cap(t,b,fn){document.getElementById("ct").textContent=t;var el=document.getElementById("cb");el.textContent=b;el.onclick=fn;show("cap")}
+var KEY="caccia-tesoro-v1",STATE={done:{}};
+try{var sv=JSON.parse(localStorage.getItem(KEY));if(sv&&sv.done)STATE=sv}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(STATE))}catch(e){}}
+function count(){var n=0;for(var k in STATE.done)if(STATE.done[k])n++;return n}
+function pct(){return Math.min(100,count()*100/3)}
+var AC;function sfx(seq){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();var t=AC.currentTime;
+ seq.forEach(function(n,i){var o=AC.createOscillator(),g2=AC.createGain(),s=t+i*.12;o.type="triangle";o.frequency.value=n;g2.gain.setValueAtTime(.0001,s);g2.gain.exponentialRampToValueAtTime(.25,s+.02);g2.gain.exponentialRampToValueAtTime(.0001,s+.28);o.connect(g2);g2.connect(AC.destination);o.start(s);o.stop(s+.3)})}catch(e){}}
+var cfc=document.getElementById("cf"),cfx=cfc.getContext("2d"),CP=[],craf=0,CCOL=["#e0607e","#e0b65a","#6fb1a0","#7c8fd6","#ff8fab","#fff"];
+function confetti(n){cfc.width=innerWidth;cfc.height=innerHeight;
+ for(var i=0;i<n;i++)CP.push({x:Math.random()*cfc.width,y:-20-Math.random()*200,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,s:6+Math.random()*6,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:CCOL[i%CCOL.length]});
+ if(!craf)craf=requestAnimationFrame(cfl)}
+function cfl(){cfx.clearRect(0,0,cfc.width,cfc.height);CP=CP.filter(function(p){return p.y<cfc.height+20});
+ CP.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;cfx.save();cfx.translate(p.x,p.y);cfx.rotate(p.r);cfx.fillStyle=p.c;cfx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);cfx.restore()});
+ craf=CP.length?requestAnimationFrame(cfl):0}
+var GAMES=[{id:"maze",i:"🏃‍♂️",n:"Caccia al Fuggitivo",d:"Prendimi nel labirinto"},{id:"mem",i:"🃏",n:"Coppie Segrete",d:"Trova le coppie"},{id:"hrt",i:"💘",n:"Pioggia di Cuori",d:"Riflessi pronti"},{id:"tt",i:"⭕",n:"Duello a Tris",d:"Sfidami"},{id:"rn",i:"🚧",n:"Corsa Folle",d:"Schiva e raccogli"},{id:"sm",i:"🎵",n:"Eco d’Amore",d:"Ripeti la sequenza"},{id:"nw",i:"😏",n:"Acchiappa il Birbante",d:"Tocca al volo"},{id:"fl",i:"🕊️",n:"Volo d’Amore",d:"Tocca per volare"}];
+var ST={maze:startMaze,mem:startMem,hrt:startHearts,tt:startTris,rn:startRun,sm:startSimon,nw:startWhack,fl:startFly};
+function stopAll(){if(ff)ff.on=false;run=false;if(rr)rr.on=false;clearInterval(hto);clearInterval(wt)}
+function home(prev){stopAll();show("home");var n=count(),p=pct(),ms=document.getElementById("ms"),f=document.getElementById("fill");ms.innerHTML="";
+ GAMES.forEach(function(o){var b=document.createElement("button");b.className="card"+(STATE.done[o.id]?" dn":"");
+  b.innerHTML='<span class="i">'+o.i+'</span><b>'+o.n+'</b><small>'+(STATE.done[o.id]?"Completata":o.d)+'</small>';b.onclick=function(){sfx([440]);ST[o.id]()};ms.appendChild(b)});
+ f.style.width=(prev==null?0:prev)+"%";setTimeout(function(){f.style.width=p+"%"},80);
+ var ok=n>=3;document.getElementById("smallc").className=ok?"glow":"";document.getElementById("open").disabled=!ok;
+ document.getElementById("cnt").textContent=ok?"Il forziere è sbloccato! ✨ Puoi aprirlo (o giocare ancora).":"Missioni completate: "+n+" · ne bastano 3"}
+function done(id){var pv=pct();STATE.done[id]=1;save();sfx([523,659,784,1047]);confetti(70);home(pv)}
+var fc=document.getElementById("fc"),fx=fc.getContext("2d"),ff;
+function upF(){document.getElementById("fs").textContent=ff.sc+"/8"}
+function startFly(){ff={y:230,v:0,p:[],sc:0,t:1,on:true,l:0};show("fl");upF();requestAnimationFrame(flyLoop)}
+function flap(){if(ff&&ff.on){ff.v=-300;sfx([700])}}
+function flyLoop(t){if(!ff||!ff.on)return;var dt=Math.min((t-(ff.l||t))/1000,.05);ff.l=t;
+ ff.v+=900*dt;ff.y+=ff.v*dt;ff.t-=dt;
+ if(ff.t<=0){ff.t=1.6;ff.p.push({x:370,top:60+Math.random()*200,ok:false})}
+ var dead=ff.y<13||ff.y>447;
+ for(var i=ff.p.length-1;i>=0;i--){var q=ff.p[i];q.x-=130*dt;
+  if(q.x<-60){ff.p.splice(i,1);continue}
+  if(90+13>q.x&&90-13<q.x+50&&(ff.y-13<q.top||ff.y+13>q.top+140))dead=true;
+  if(!q.ok&&q.x+50<90){q.ok=true;ff.sc++;upF();sfx([880])}}
+ drawF();
+ if(dead){ff.on=false;setTimeout(function(){cap("Splat! 💥 Il cuore è caduto. Riprova!","Riprova",startFly)},400);return}
+ if(ff.sc>=8){ff.on=false;setTimeout(function(){done("fl")},400);return}
+ requestAnimationFrame(flyLoop)}
+function drawF(){var cs=getComputedStyle(document.documentElement);fx.fillStyle=cs.getPropertyValue("--floor");fx.fillRect(0,0,360,460);
+ fx.fillStyle=cs.getPropertyValue("--wall");
+ ff.p.forEach(function(q){fx.fillRect(q.x,0,50,q.top);fx.fillRect(q.x,q.top+140,50,460-q.top-140)});
+ fx.font="28px serif";fx.textAlign="center";fx.textBaseline="middle";fx.fillText("💖",90,ff.y)}
+fc.addEventListener("pointerdown",function(e){e.preventDefault();flap()});
+addEventListener("keydown",function(e){if(e.key===" "||e.key==="ArrowUp"){if(ff&&ff.on){e.preventDefault();flap()}}});
+var ns=0,wt,wcur=-1;
+function upN(){document.getElementById("ns").textContent=ns+"/10"}
+function startWhack(){ns=0;wcur=-1;upN();var h=document.getElementById("holes");h.innerHTML="";
+ for(var i=0;i<9;i++)(function(k){var b=document.createElement("button");b.setAttribute("aria-label","Buca "+(k+1));b.onpointerdown=function(e){e.preventDefault();hitN(k)};h.appendChild(b)})(i);
+ show("nw");clearInterval(wt);wt=setInterval(popN,800)}
+function popN(){var h=document.getElementById("holes").children,p=wcur;if(wcur>=0)h[wcur].textContent="";while(wcur===p)wcur=Math.floor(Math.random()*9);h[wcur].textContent="😏"}
+function hitN(i){if(i!==wcur)return;document.getElementById("holes").children[i].textContent="😘";wcur=-1;ns++;upN();sfx([660]);if(ns>=10){clearInterval(wt);setTimeout(function(){done("nw")},400)}}
+var stream=null,vid=document.getElementById("vid"),DEST="Cattolica";
+function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}vid.srcObject=null;vid.className=""}
+function deny(msg,code){stopCam();document.getElementById("denhelp").textContent=msg+(window.self!==window.top?"\n\nAttenzione: la pagina è aperta dentro un’altra pagina, che può bloccare la fotocamera. Aprila direttamente dal suo link.":"")+(code?"\n\nCodice errore: "+code:"");show("den")}
+var HELP="Su iPhone: tocca «aA» nella barra di Safari, poi Impostazioni sito web → Fotocamera → Consenti. Poi premi Riprova.";
+function waitVid(ms){return new Promise(function(res){var t=0,iv=setInterval(function(){t+=100;if(vid.videoWidth>0){clearInterval(iv);res(true)}else if(t>=ms){clearInterval(iv);res(false)}else if(t%1000===0&&vid.paused){var pr=vid.play();if(pr&&pr.catch)pr.catch(function(){})}},100)})}
+async function askCam(){
+ document.getElementById("camst").textContent="Attivo la fotocamera…";show("cam");stopCam();
+ if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){deny("Per usare la fotocamera la pagina deve essere aperta con un link HTTPS, da un browser aggiornato (Safari su iPhone).","no-https-o-browser");return}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false})}
+ catch(e){var nm=(e&&e.name)||"errore";deny(nm==="NotAllowedError"?HELP:"Non riesco ad avviare la fotocamera: chiudi le altre app che la usano e riprova.",nm+(e&&e.message?" – "+e.message:""));return}
+ vid.muted=true;vid.setAttribute("playsinline","");vid.srcObject=stream;vid.className="live";
+ var pr=vid.play();if(pr&&pr.catch)pr.catch(function(){});
+ if(!(await waitVid(8000))){deny("La fotocamera non risponde. Chiudi le altre app che la usano, apri il link direttamente in Safari (non dentro un’altra app) e riprova.","video-non-parte");return}
+ document.getElementById("camst").textContent="";
+ openChest()}
+function openChest(){var c=document.getElementById("bigc"),d=document.getElementById("dest"),h=document.getElementById("chs");
+ c.setAttribute("class","");d.className="";d.textContent="";h.textContent="Il forziere si sta aprendo…";show("chest");
+ sfx([262,330,392,330,392,523,392,523,659]);c.setAttribute("class","shake");
+ setTimeout(function(){c.setAttribute("class","open");sfx([523,659,784,1047,1319]);confetti(140);h.textContent="Il gran finale ti aspetta a…";d.textContent=DEST;d.className="on";
+  setTimeout(shoot,2200)},2800)}
+var shn=0;
+function shoot(){if(!vid.videoWidth){if(++shn>15){shn=0;deny("Non sono riuscito a scattare il selfie. Riprova.","scatto-fallito");return}setTimeout(shoot,300);return}shn=0;var cv2=document.createElement("canvas");cv2.width=vid.videoWidth;cv2.height=vid.videoHeight;
+ cv2.getContext("2d").drawImage(vid,0,0);var url=cv2.toDataURL("image/jpeg",.92);stopCam();
+ document.getElementById("selfie").src=url;document.getElementById("fcap").textContent="Questa è la tua faccia dopo aver scoperto che per il gran finale devi tornare a "+DEST+"!";
+ show("fin");sfx([523,659,784,1047,1319,1568]);confetti(160);setTimeout(function(){confetti(120)},1500)}
+document.getElementById("start").onclick=function(){sfx([523,784]);home()};
+document.getElementById("back").onclick=function(){home(pct())};
+document.getElementById("open").onclick=function(){sfx([440,660]);show("cam")};
+document.getElementById("camgo").onclick=askCam;
+document.getElementById("retry").onclick=askCam;
+show("intro");
+</script>
+</body>
+</html>
